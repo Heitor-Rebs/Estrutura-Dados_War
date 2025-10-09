@@ -3,10 +3,6 @@
 #include <string.h>
 #include <time.h>
 
-/* Definindo o número máximo de territórios que poderam ser cadastrados */
-#define max_territorios 5
-
-
 /* Criando o struct para cada território */
 struct territorio{
     char nome[30];
@@ -14,6 +10,11 @@ struct territorio{
     int tropas;
 };
 
+struct jogador{
+    char nome[30];
+    char cor[10];
+    char* missao;
+};
 
 /* Função para limpar o buffer de entrada */
 void limparbuffer(){
@@ -22,38 +23,77 @@ void limparbuffer(){
 
 }
 
-/* Funão para ataque */
-void atacar(struct territorio *atacante, struct territorio *defensor) {
-    /* Gerando números aleatórios de 1 a 6 para ataque e defesa */
-    int dadoAtacante = (rand() % 6) + 1;
-    int dadoDefensor = (rand() % 6) + 1;
+/* Protótipos das funções */
+void atacar(struct territorio *atacante, struct territorio *defensor);
+void atribuirMissao(char* destino, char* missoes[], int totalMissoes);
+int verificarMissao(char* missao,struct territorio* Territorio, int tamanho, char* corJogador);
+void liberarMemoria(struct jogador* Jogador, int totalJogadores);
 
-    printf("Dado atacante: %d | Dado defensor: %d\n", dadoAtacante, dadoDefensor);
-
-    if (dadoAtacante > dadoDefensor) {
-        printf("**O atacante venceu a batalha!**\n\n");
-       /* O atacante conquista o território */
-        strcpy(defensor->cor, atacante->cor);
-        defensor->tropas = atacante->tropas / 2; /* metade das tropas do atacante */
-        atacante->tropas /= 2; /* atacante perde metade também */
-    } else {
-        printf("**O defensor resistiu ao ataque!**\n\n");
-        atacante->tropas--; /* perde uma tropa */
-    }
-}
 
 int main(){
     srand(time(NULL)); /* Inicializa gerador de números aleatórios */
     struct territorio *Territorio;
-    struct ataque *Ataque;
-    int totalTerritorios = 0;
+    struct jogador *Jogador;
+    int totalTerritorios = 0, totalJogadores = 0;
     int opcao = 0;
-    int i = 0, a = 0, d = 0;
+    int i = 0, j = 0,k = 0, a = 0, d = 0;
+    /* Declarando vetor de missões */
+    char* missoes[] = {
+        "Ter posse de 3 territorios",
+        "Conquistar Metade do Mapa",
+        "Ter mais de 40 tropas",
+        "Defender 2 territorios",
+        "Ter media de 15 tropas por territorio"
+    };
+    int totalMissoes = 5;
+
+    /* Cadastro de jogadores com quantidade estipulada pelo usuario */
+    printf("----Cadastrando Jogadores----\n\n");
+    while(totalJogadores <=1){
+        printf("Quantidade de jogadores a serem cadstrados: ");
+        scanf("%d", &totalJogadores);
+        limparbuffer();
+        if (totalJogadores <= 1) {
+            printf("\n!!Quantidade invalida!!\n\n");
+        }
+    }
+
+
+    for(i=0; i<totalJogadores; i++)
+    {
+        printf("\n\n--Jogador %d\n\n",i+1);
+        printf("Nome do Jogador: ");
+        fgets(Jogador[i].nome,30,stdin);
+        printf("Cor do Jogador: ");
+        fgets(Jogador[i].cor,10,stdin);
+        /* Garantindo que os jogadores não pegarão cores iguais */
+        for(j=0; j<i;j++){
+            if(strcmp(Jogador[i].cor, Jogador[j].cor)== 0){
+                k++;
+            }else{
+                k = k;
+            }
+        }
+        if(k>0){
+            printf("\nCor ja escolhida por outro jogador!\n");
+            i--;
+        }else{
+            Jogador[i].missao = (char*) malloc(100 * sizeof(char));
+            atribuirMissao(Jogador[i].missao, missoes, totalMissoes);
+            printf("\nMissao Jogador %d: %s",i+1,Jogador[i].missao);
+            printf("\nJogador cadastrado com sucesso\n\n");
+        }
+        k=0;
+    }
+    printf("Todos os jogadores foram cadastrados\n");
+    printf("Pressione Enter para continuar\n\n");
+    getchar();
+
 
     /* Cadastro de territorios com quantidade estipulada pelo usuario */
     printf("----Cadastrando Territorios----\n\n");
     while(totalTerritorios <=1){
-        printf("Quantidade de territorios a serem cadstrados: ");
+        printf("Quantidade de territorios a serem cadastrados: ");
         scanf("%d", &totalTerritorios);
         limparbuffer();
         if (totalTerritorios <= 1) {
@@ -69,12 +109,26 @@ int main(){
         printf("\n\n--Territorio %d\n\n",i+1);
         printf("Nome do Territorio: ");
         fgets(Territorio[i].nome,30,stdin);
-        printf("Cor do Territorio: ");
-        fgets(Territorio[i].cor,10,stdin);
         printf("Numero de tropas no Territorio: ");
         scanf("%d",&Territorio[i].tropas);
         limparbuffer();
-        printf("\nTerritorio cadastrado com sucesso\n\n");
+        printf("Cor do Territorio: ");
+        fgets(Territorio[i].cor,10,stdin);
+        /* Garantindo que os territorios tenham uma cor válida */
+        for(j=0; j<totalJogadores;j++){
+            if(strcmp(Territorio[i].cor, Jogador[j].cor)== 0){
+                k++;
+            }else{
+                k = k;
+            }
+        }
+        if(k==0){
+            printf("\nCor nao atribuida a nenhum jogador!\n");
+            i--;
+        }else{
+            printf("\Territorio cadastrado com sucesso\n\n");
+            k = 0;
+        }
     }
     printf("Todos os territorios foram cadastrados\n");
     printf("Pressione Enter para continuar\n\n");
@@ -165,7 +219,83 @@ int main(){
                 printf("\nOpcao invalida!\n\n");
                 break;
         }
+        /* Verificar se alguma missão foi completada */
+        for (i = 0; i < totalJogadores; i++) {
+            if (verificarMissao(Jogador[i].missao, Territorio, totalTerritorios, Jogador[i].cor)) {
+                printf("\nO jogador %s venceu!\n", Jogador[i].nome);
+                liberarMemoria(Jogador, totalJogadores);
+                opcao =0;
+            }
+        }
     }while(opcao != 0);
     free(Territorio);
+    liberarMemoria(Jogador, totalJogadores);
 }
 
+void atacar(struct territorio *atacante, struct territorio *defensor) {
+    /* Gerando números aleatórios de 1 a 6 para ataque e defesa */
+    int dadoAtacante = (rand() % 6) + 1;
+    int dadoDefensor = (rand() % 6) + 1;
+
+    printf("Dado atacante: %d | Dado defensor: %d\n", dadoAtacante, dadoDefensor);
+
+    if (dadoAtacante > dadoDefensor) {
+        printf("**O atacante venceu a batalha!**\n\n");
+       /* O atacante conquista o território */
+        strcpy(defensor->cor, atacante->cor);
+        defensor->tropas = defensor->tropas + (atacante->tropas / 2); /* metade das tropas do atacante */
+        atacante->tropas /= 2; /* atacante perde metade também */
+    } else {
+        printf("**O defensor resistiu ao ataque!**\n\n");
+        atacante->tropas--; /* perde uma tropa */
+    }
+}
+
+void atribuirMissao(char* destino, char* missoes[], int totalMissoes) {
+    int indice = rand() % totalMissoes; /* Escolhe aleatoriamente a missao */
+    strcpy(destino, missoes[indice]);
+}
+
+void liberarMemoria(struct jogador* Jogador, int totalJogadores) {
+    int i =0;
+    for (i = 0; i < totalJogadores; i++) {
+        free(Jogador[i].missao);
+    }
+}
+
+int verificarMissao(char* missao, struct territorio* Territorio, int tamanho, char* corJogador) {
+    int countterritorios = 0, counttropas = 0, i = 0;
+    for (i = 0; i < tamanho; i++) {
+        if (strcmp(Territorio[i].cor, corJogador) == 0)
+            countterritorios++;
+    }
+
+    for (i = 0; i < tamanho; i++) {
+        if (strcmp(Territorio[i].cor, corJogador) == 0)
+            counttropas = counttropas + Territorio[i].tropas;
+    }
+
+    if (strstr(missao, "Conquistar Metade do Mapa") && countterritorios >= tamanho/2)
+        return 1;
+
+    if (strstr(missao, "Ter posse de 3 territorios") && countterritorios >= 3)
+        return 1;
+
+    if (strstr(missao, "Ter mais de 40 tropas") && counttropas >= 40)
+        return 1;
+
+    if (strstr(missao, "Ter media de 15 tropas por territorio") && (counttropas/countterritorios) >= 15.0)
+        return 1;
+
+    if (strstr(missao, "Conquistar os territorios impar")){
+        for (i = 0; i < tamanho; i = i+2) {
+            if (strcmp(Territorio[i].cor, corJogador) == 0){
+                countterritorios++;
+            }else{
+                return 0;
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
